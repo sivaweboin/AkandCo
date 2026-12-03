@@ -1,0 +1,813 @@
+{% if recommendations.performed %}
+  {% if recommendations.products_count > 0 %}
+    {%- liquid
+      assign eyebrow = 'More to discover'
+      assign heading = 'You may also like'
+      if recommendations.intent == 'complementary'
+        assign eyebrow = 'Pair your scent'
+        assign heading = 'Frequently bought together'
+      endif
+    -%}
+  <section data-recommendation-results aria-labelledby="AkcoRecommendations-{{ section.id }}-{{ recommendations.intent }}">
+    <header>
+      <p>{{ eyebrow }}</p>
+      <h2 id="AkcoRecommendations-{{ section.id }}-{{ recommendations.intent }}">{{ heading }}</h2>
+    </header>
+    <div class="akco-recommendation-list">
+      {% for recommendation in recommendations.products %}
+        {%- assign recommended_variant = recommendation.selected_or_first_available_variant -%}
+        <article>
+          <a href="{{ recommendation.url }}">
+            <div class="akco-recommendation-photo">
+              {% if recommendation.featured_image %}
+                {{ recommendation.featured_image | image_url: width: 640 | image_tag: widths: '180, 280, 400, 640', sizes: '(max-width: 760px) 46vw, 320px', loading: 'lazy', alt: '' }}
+              {% else %}
+                {{ 'product-1' | placeholder_svg_tag }}
+              {% endif %}
+            </div>
+            <h3>{{ recommendation.title | escape }}</h3>
+          </a>
+          {% if recommendation.type != blank %}<p>{{ recommendation.type | escape }}</p>{% endif %}
+          <strong>{% if recommendation.price_varies %}From {% endif %}{{ recommendation.price | money }}</strong>
+          {% if recommendation.available %}
+            {% if recommendation.has_only_default_variant and recommendation.requires_selling_plan == false and recommended_variant.quantity_rule.min <= 1 %}
+              <form class="akco-recommendation-purchase" method="post" action="{{ routes.cart_add_url }}">
+                <input type="hidden" name="id" value="{{ recommended_variant.id }}">
+                <input type="hidden" name="quantity" value="1">
+                <button type="submit" class="akco-recommendation-action" aria-label="Add {{ recommendation.title | escape }} to cart">Add to cart</button>
+              </form>
+            {% else %}
+              <a class="akco-recommendation-action akco-recommendation-purchase" href="{{ recommendation.url }}" aria-label="Choose options for {{ recommendation.title | escape }}">Choose options</a>
+            {% endif %}
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+{% else %}
+{% style %}
+.akco-product,
+.akco-product-recommendations {
+  --akco-ink: #1a1a1a;
+  --akco-muted: #65675d;
+  --akco-olive: #031206;
+  --akco-gold: #8b6220;
+  --akco-line: #e6e5e1;
+  --akco-control-line: #c9c9bf;
+  --akco-serif: Georgia, serif;
+  display: block;
+  width: min(1440px, 100%);
+  margin-inline: auto;
+  padding-inline: 28px;
+  background: #fff;
+  color: var(--akco-ink);
+  font: 16px/1.55 Arial, sans-serif;
+  letter-spacing: normal;
+
+  &, * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; letter-spacing: inherit; }
+  :is(a, button, input, summary):focus-visible { outline: 2px solid var(--akco-gold); outline-offset: 3px; }
+}
+
+.akco-product {
+  padding-block: 20px 32px;
+
+  .akco-product-back { display: inline-flex; align-items: center; gap: 9px; color: var(--akco-muted); font-size: 14px; }
+  .akco-product-back span { color: var(--akco-olive); font-size: 19px; }
+  .akco-product-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .akco-product-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    align-items: start;
+    margin-top: 16px;
+  }
+  .akco-product-gallery { position: sticky; top: 90px; min-width: 0; }
+  .akco-product-media {
+    position: relative;
+    height: clamp(480px, calc(100svh - 140px), 680px);
+    overflow: hidden;
+    touch-action: pan-y pinch-zoom;
+  }
+  .akco-product-photo { position: absolute; inset: 0; }
+  .akco-product-photo :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .akco-product-photo svg { background: #f5f4f0; fill: #65675d; }
+  .akco-product-badge {
+    position: absolute;
+    inset: 28px auto auto 28px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #f5f4f0;
+    color: var(--akco-olive);
+    font-size: 13px;
+  }
+  .akco-gallery-arrow {
+    position: absolute;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    padding: 0 0 4px;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 82%);
+    color: var(--akco-olive);
+    font: 34px/1 Arial, sans-serif;
+    cursor: pointer;
+  }
+  .akco-gallery-arrow[data-gallery-step="-1"] { inset-inline-start: 18px; }
+  .akco-gallery-arrow[data-gallery-step="1"] { inset-inline-end: 18px; }
+  .akco-gallery-arrow:hover { background: #f5f4f0; }
+  .akco-gallery-dots { display: flex; justify-content: center; flex-wrap: wrap; }
+  .akco-gallery-dots button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .akco-gallery-dots button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #b7b7b1; }
+  .akco-gallery-dots button[aria-pressed="true"]::before { background: var(--akco-olive); transform: scale(1.15); }
+
+  .akco-product-info { min-width: 0; padding-inline: clamp(28px, 6.5vw, 100px); }
+  .akco-product-type { margin: 0 0 14px; color: var(--akco-muted); font-size: 14px; text-transform: uppercase; }
+  .akco-product-info h1 { margin: 0; color: inherit; font: 400 clamp(42px, 5vw, 58px)/1.1 var(--akco-serif); overflow-wrap: anywhere; }
+  .akco-product-rating { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; color: var(--akco-muted); font-size: 14px; }
+  .akco-rating-stars {
+    background: linear-gradient(90deg, var(--akco-gold) var(--akco-rating), #ccc7bb var(--akco-rating));
+    background-clip: text;
+    color: transparent;
+    font-size: 19px;
+    letter-spacing: .08em;
+    line-height: 1;
+  }
+  .akco-product-price-row { margin-top: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--akco-line); }
+  .akco-product-prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+  .akco-product-price { font-size: 20px; font-weight: 500; }
+  .akco-product-prices s { color: var(--akco-muted); font-size: 15px; }
+  .akco-product-tagline { margin: 12px 0 0; color: var(--akco-muted); font: italic 16px/1.5 var(--akco-serif); }
+  .akco-variant-picker { min-width: 0; margin: 25px 0 0; padding: 0; border: 0; }
+  .akco-variant-picker legend, .akco-quantity-picker label { padding: 0; font-size: 14px; font-weight: 600; text-transform: uppercase; }
+  .akco-variant-options { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .akco-variant-option {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 82px;
+    min-height: 48px;
+    padding: 6px 13px;
+    border: 1px solid var(--akco-control-line);
+    border-radius: 8px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .akco-variant-option:hover, .akco-variant-option[aria-current="true"] { border-color: var(--akco-olive); }
+  .akco-variant-option[aria-current="true"] { background: var(--akco-olive); color: #fff; }
+  .akco-sold-out { font-size: 13px; }
+
+  .akco-quantity-picker { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 25px; }
+  .akco-quantity-controls { display: inline-flex; height: 48px; border: 1px solid var(--akco-control-line); border-radius: 8px; }
+  .akco-quantity-controls :is(button, input) { height: 100%; padding: 0; border: 0; background: transparent; color: var(--akco-olive); text-align: center; }
+  .akco-quantity-controls button { width: 45px; font-size: 20px; cursor: pointer; }
+  .akco-quantity-controls input { width: 44px; appearance: textfield; }
+  .akco-quantity-controls input::-webkit-inner-spin-button { appearance: none; }
+  .akco-product-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 20px; }
+  .akco-product-actions:has([data-buy-now]:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .akco-product-add {
+    min-height: 48px;
+    padding: 8px 14px;
+    border: 1px solid var(--akco-olive);
+    border-radius: 999px;
+    background: var(--akco-olive);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .akco-product-add:hover:enabled { background: transparent; color: var(--akco-olive); }
+  .akco-product-add:disabled { cursor: default; opacity: .6; }
+  shopify-accelerated-checkout {
+    --shopify-accelerated-checkout-button-block-size: 48px;
+    --shopify-accelerated-checkout-button-border-radius: 999px;
+  }
+  .shopify-payment-button__button--unbranded {
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 14px;
+    border: 1px solid var(--akco-olive);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--akco-olive);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  [data-buy-now] .shopify-payment-button__button--unbranded:hover { background: var(--akco-olive); color: #fff; }
+  .shopify-payment-button__more-options { margin-block: 6px 0; }
+  .akco-product-error { margin: 10px 0 0; color: #8f2121; font-size: 14px; }
+  .akco-product-error:empty { display: none; }
+
+  .akco-product-benefits {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 8px;
+    margin: 20px 0 0;
+    padding: 16px 0;
+    list-style: none;
+  }
+  .akco-product-benefits li { display: grid; justify-items: center; align-content: start; gap: 8px; font-size: 14px; line-height: 1.3; text-align: center; }
+  .akco-product-benefits svg { width: 26px; height: 26px; fill: none; stroke: var(--akco-olive); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .akco-product-details { margin-top: 28px; border-bottom: 1px solid var(--akco-line); }
+  .akco-product-details details { border-top: 1px solid var(--akco-line); }
+  .akco-product-details summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 52px;
+    padding: 12px 5px 12px 0;
+    list-style: none;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .akco-product-details summary::-webkit-details-marker { display: none; }
+  .akco-product-details summary::after { content: ""; width: 7px; height: 7px; flex: 0 0 auto; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .akco-product-details details[open] summary::after { transform: rotate(225deg); }
+  .akco-product-copy { padding-bottom: 16px; color: var(--akco-muted); overflow-wrap: anywhere; }
+  .akco-product-copy > :first-child { margin-top: 0; }
+  .akco-product-copy > :last-child { margin-bottom: 0; }
+  .akco-product-copy img { max-width: 100%; height: auto; }
+  .akco-product-copy a { text-decoration: underline; text-underline-offset: 3px; }
+
+  .akco-sticky-purchase {
+    position: fixed;
+    z-index: 10;
+    inset: auto 0 0;
+    padding: 10px clamp(14px, 4vw, 32px) calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--akco-control-line);
+    background: #fff;
+    box-shadow: 0 -4px 24px rgb(3 18 6 / 10%);
+  }
+  .akco-sticky-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; max-width: 1200px; margin-inline: auto; }
+  .akco-sticky-inner img { width: clamp(28px, 10vw, 48px); height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 6px; }
+  .akco-sticky-info { flex: 1; min-width: 0; }
+  .akco-sticky-info strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .akco-sticky-info p { margin: 0; color: var(--akco-muted); font-size: 13px; }
+  .akco-sticky-inner [data-sticky-error] { flex-basis: 100%; margin: 0; }
+}
+
+body:has(.akco-sticky-purchase:not([hidden])) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+.akco-product-recommendations {
+  padding-block: 28px 30px;
+
+  &[hidden] { display: none !important; }
+  &.akco-related { border-top: 1px solid var(--akco-line); }
+  header { margin-bottom: 20px; }
+  header p { margin: 0 0 5px; color: var(--akco-gold); font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  h2 { margin: 0; color: inherit; font: 400 clamp(28px, 4vw, 42px)/1.15 var(--akco-serif); }
+  .akco-recommendation-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr)); gap: 18px; }
+  &.akco-complementary .akco-recommendation-list {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 54px) / 4);
+    overflow-x: auto;
+    padding: 4px 4px 10px;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  article { display: flex; flex-direction: column; gap: 5px; min-width: 0; scroll-snap-align: start; }
+  article h3 { margin: 9px 0 0; color: inherit; font: 400 19px/1.25 var(--akco-serif); overflow-wrap: anywhere; }
+  article p { margin: 0; color: var(--akco-muted); font-size: 14px; }
+  .akco-recommendation-photo { aspect-ratio: 4 / 4.5; overflow: hidden; border-radius: 9px; background: #f0efec; }
+  .akco-recommendation-photo :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+  .akco-recommendation-action { display: grid; place-items: center; width: 100%; min-height: 42px; padding: 6px 10px; border: 1px solid var(--akco-olive); border-radius: 8px; background: transparent; color: var(--akco-olive); font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; }
+  .akco-recommendation-action:hover { background: var(--akco-olive); color: #fff; }
+  .akco-recommendation-purchase { margin: auto 0 0; }
+}
+
+@media (max-width: 1050px) {
+  .akco-product .akco-product-info { padding-inline: clamp(20px, 4vw, 43px); }
+  .akco-product-recommendations.akco-complementary .akco-recommendation-list { grid-auto-columns: calc((100% - 36px) / 3); }
+}
+
+@media (max-width: 760px) {
+  .akco-product, .akco-product-recommendations { padding-inline: 18px; }
+  .akco-product {
+    padding-top: 13px;
+    .akco-product-layout { grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
+    .akco-product-gallery { position: static; }
+    .akco-product-media { height: min(105vw, 500px); }
+    .akco-product-badge { inset: 16px auto auto 16px; }
+    .akco-product-info { padding: 30px 4px 10px; }
+    .akco-product-type { margin-bottom: 8px; }
+    .akco-product-info h1 { font-size: 44px; }
+    .akco-product-price-row { margin-top: 14px; }
+  }
+  .akco-product-recommendations .akco-recommendation-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
+  .akco-product-recommendations.akco-complementary .akco-recommendation-list { grid-auto-columns: calc((100% - 10px) / 2); }
+}
+{% endstyle %}
+
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign primary_image = current_variant.featured_image | default: product.featured_image
+  assign form_id = 'AkcoProductForm-' | append: section.id
+  assign shop_link = section.settings.shop_link | default: collection.url | default: routes.all_products_collection_url
+  assign tagline = product.metafields.custom.price_tagline.value
+  assign badge = product.metafields.custom.product_badge.value
+  assign rating = product.metafields.reviews.rating.value
+  assign rating_count = product.metafields.reviews.rating_count.value
+  assign shipping_copy = section.settings.shipping_copy | default: shop.shipping_policy.body
+  assign returns_copy = section.settings.returns_copy | default: shop.refund_policy.body
+  assign quantity_min = current_variant.quantity_rule.min | default: 1
+  assign quantity_increment = current_variant.quantity_rule.increment | default: 1
+  assign can_purchase = false
+  if current_variant.available and product.requires_selling_plan == false
+    assign can_purchase = true
+  endif
+  assign purchase_label = 'Add to cart'
+  if current_variant == blank or product.requires_selling_plan
+    assign purchase_label = 'Unavailable'
+  elsif current_variant.available == false
+    assign purchase_label = 'Sold out'
+  endif
+-%}
+
+<akco-product class="akco-product" data-cart-add-url="{{ routes.cart_add_url }}.js" data-cart-url="{{ routes.cart_url }}" {% if product.requires_selling_plan %}data-requires-plan{% endif %}>
+  <a class="akco-product-back" href="{{ shop_link }}"><span aria-hidden="true">←</span> Back to shop</a>
+
+  <div class="akco-product-layout">
+    <div class="akco-product-gallery" role="group" aria-label="Product images" data-gallery>
+      <div class="akco-product-media" id="AkcoGallery-{{ section.id }}">
+        {% for image in product.images %}
+          {%- liquid
+            assign loading = 'lazy'
+            assign priority = 'auto'
+            if image.id == primary_image.id
+              assign loading = 'eager'
+              assign priority = 'high'
+            endif
+            assign image_alt = image.alt | default: product.title
+          -%}
+          <div class="akco-product-photo" data-image-id="{{ image.id }}" data-thumbnail="{{ image | image_url: width: 96 }}" {% unless image.id == primary_image.id %}hidden{% endunless %}>
+            {{ image | image_url: width: 1440 | image_tag: widths: '360, 540, 720, 960, 1200, 1440', sizes: '(max-width: 760px) 94vw, (max-width: 1440px) 52vw, 726px', loading: loading, fetchpriority: priority, alt: image_alt }}
+          </div>
+        {% else %}
+          <div class="akco-product-photo">{{ 'product-1' | placeholder_svg_tag }}</div>
+        {% endfor %}
+        {% if badge != blank %}<span class="akco-product-badge">{{ badge | escape }}</span>{% endif %}
+        {% if product.images.size > 1 %}
+          <button type="button" class="akco-gallery-arrow" data-gallery-step="-1" aria-label="Previous image" aria-controls="AkcoGallery-{{ section.id }}" hidden>‹</button>
+          <button type="button" class="akco-gallery-arrow" data-gallery-step="1" aria-label="Next image" aria-controls="AkcoGallery-{{ section.id }}" hidden>›</button>
+        {% endif %}
+      </div>
+      {% if product.images.size > 1 %}
+        <div class="akco-gallery-dots" role="group" aria-label="Choose product image" data-gallery-dots hidden>
+          {% for image in product.images %}
+            <button type="button" data-gallery-index="{{ forloop.index0 }}" aria-label="Show image {{ forloop.index }} of {{ product.images.size }}"
+              aria-controls="AkcoGallery-{{ section.id }}" aria-pressed="{% if image.id == primary_image.id %}true{% else %}false{% endif %}"></button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <section class="akco-product-info" aria-labelledby="AkcoProductTitle-{{ section.id }}">
+      {% if product.type != blank %}<p class="akco-product-type">{{ product.type | escape }}</p>{% endif %}
+      <h1 id="AkcoProductTitle-{{ section.id }}">{{ product.title | escape }}</h1>
+      {% if rating != blank and rating_count > 0 %}
+        {%- assign rating_percent = rating.rating | times: 100.0 | divided_by: rating.scale_max -%}
+        <p class="akco-product-rating">
+          <span class="akco-rating-stars" style="--akco-rating: {{ rating_percent }}%" aria-hidden="true">★★★★★</span>
+          <span>{{ rating.rating }} out of {{ rating.scale_max }} ({{ rating_count }} {% if rating_count == 1 %}review{% else %}reviews{% endif %})</span>
+        </p>
+      {% endif %}
+
+      <div class="akco-product-price-row">
+        <div class="akco-product-prices" aria-live="polite">
+          <span class="akco-product-price" data-product-price>{% if current_variant %}{{ current_variant.price | money }}{% else %}{{ product.price | money }}{% endif %}</span>
+          <s data-compare-price {% unless current_variant.compare_at_price > current_variant.price %}hidden{% endunless %}>
+            {% if current_variant.compare_at_price > current_variant.price %}{{ current_variant.compare_at_price | money }}{% endif %}
+          </s>
+        </div>
+        {% if tagline != blank %}<p class="akco-product-tagline">{{ tagline | escape }}</p>{% endif %}
+      </div>
+
+      {% unless product.has_only_default_variant %}
+        {% if product.options.size == 1 and product.variants_count <= 50 %}
+          {%- assign option_name = product.options.first | downcase -%}
+          <fieldset class="akco-variant-picker">
+            <legend>{% if option_name == 'size' %}Available sizes{% else %}{{ product.options.first | escape }}{% endif %}</legend>
+            <div class="akco-variant-options">
+              {% for variant in product.variants %}
+                <a href="{{ product.url }}?variant={{ variant.id }}" class="akco-variant-option" data-variant-id="{{ variant.id }}" data-variant-title="{{ variant.title | escape }}"
+                  data-price="{{ variant.price | money | strip_html | escape }}"
+                  data-variant-compare-price="{% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money | strip_html | escape }}{% endif %}"
+                  data-image-id="{{ variant.featured_image.id | default: product.featured_image.id }}" data-available="{{ variant.available }}"
+                  data-quantity-min="{{ variant.quantity_rule.min | default: 1 }}" data-quantity-step="{{ variant.quantity_rule.increment | default: 1 }}" data-quantity-max="{{ variant.quantity_rule.max }}"
+                  {% if variant.id == current_variant.id %}aria-current="true"{% endif %}>
+                  {{ variant.title | escape }}{% unless variant.available %}<span class="akco-sold-out"> (sold out)</span>{% endunless %}
+                </a>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% else %}
+          {% for option in product.options_with_values %}
+            <fieldset class="akco-variant-picker">
+              {%- assign option_name = option.name | downcase -%}
+              <legend>{% if option_name == 'size' %}Available sizes{% else %}{{ option.name | escape }}{% endif %}</legend>
+              <div class="akco-variant-options">
+                {% for value in option.values %}
+                  {%- capture option_ids -%}
+                    {%- for other_option in product.options_with_values -%}
+                      {%- unless forloop.first -%},{%- endunless -%}
+                      {%- if other_option.position == option.position -%}{{ value.id }}
+                      {%- else -%}
+                        {%- assign selected_value = other_option.values | where: 'selected', true | first -%}
+                        {{- selected_value.id -}}
+                      {%- endif -%}
+                    {%- endfor -%}
+                  {%- endcapture -%}
+                  <a class="akco-variant-option" href="{% if value.product_url != blank %}{{ value.product_url }}{% else %}{{ product.url }}?option_values={{ option_ids }}{% endif %}"
+                    {% if value.selected %}aria-current="true"{% endif %}>
+                    {{ value.name | escape }}{% unless value.available %}<span class="akco-sold-out"> (sold out)</span>{% endunless %}
+                  </a>
+                {% endfor %}
+              </div>
+            </fieldset>
+          {% endfor %}
+        {% endif %}
+      {% endunless %}
+
+      {% form 'product', product, id: form_id %}
+        <input type="hidden" name="id" value="{{ current_variant.id }}">
+        <div class="akco-quantity-picker">
+          <label for="AkcoQuantity-{{ section.id }}">Quantity</label>
+          <div class="akco-quantity-controls">
+            <button type="button" data-quantity-step="-1" aria-label="Decrease quantity" hidden>−</button>
+            <input id="AkcoQuantity-{{ section.id }}" name="quantity" type="number" inputmode="numeric" required
+              min="{{ quantity_min }}" step="{{ quantity_increment }}" value="{{ quantity_min }}"
+              {% if current_variant.quantity_rule.max %}max="{{ current_variant.quantity_rule.max }}"{% endif %}>
+            <button type="button" data-quantity-step="1" aria-label="Increase quantity" hidden>+</button>
+          </div>
+        </div>
+        <div class="akco-product-actions">
+          <button class="akco-product-add" type="submit" name="add" data-add {% unless can_purchase %}disabled{% endunless %}>{{ purchase_label }}</button>
+          {% if section.settings.show_buy_now and product.requires_selling_plan == false %}
+            <div data-buy-now {% unless can_purchase %}hidden{% endunless %}>{{ form | payment_button }}</div>
+          {% endif %}
+        </div>
+        <p class="akco-product-error" role="status" data-cart-error></p>
+      {% endform %}
+
+      {% if section.settings.show_benefits %}
+        <ul class="akco-product-benefits" role="list" aria-label="Shopping benefits">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h10v11H9m-4 0H4v-3m11-5h4l3 4v4h-2M15 17h1M2 9h6m-7 3h5"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+            <span>Fast Shipping</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+            <span>Secure Payments</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2m0 4v1a3 3 0 0 1-3 3h-4"/><rect x="3" y="12" width="4" height="6" rx="1.5"/><rect x="17" y="12" width="4" height="6" rx="1.5"/></svg>
+            <span>Customer Support</span>
+          </li>
+        </ul>
+      {% endif %}
+
+      {% if product.description != blank or shipping_copy != blank or returns_copy != blank %}
+        <div class="akco-product-details">
+          {% if product.description != blank %}
+            <details><summary>Product details</summary><div class="akco-product-copy">{{ product.description }}</div></details>
+          {% endif %}
+          {% if shipping_copy != blank %}
+            <details><summary>Shipping information</summary><div class="akco-product-copy">{{ shipping_copy }}</div></details>
+          {% endif %}
+          {% if returns_copy != blank %}
+            <details><summary>Returns &amp; exchanges</summary><div class="akco-product-copy">{{ returns_copy }}</div></details>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="akco-sticky-purchase" role="region" aria-label="Quick add to cart" data-sticky-purchase hidden>
+    <div class="akco-sticky-inner">
+      {% if primary_image != blank %}
+        <img data-sticky-thumbnail src="{{ primary_image | image_url: width: 96 }}" width="48" height="48" loading="lazy" alt="">
+      {% endif %}
+      <div class="akco-sticky-info">
+        <strong>{{ product.title | escape }}</strong>
+        <p data-sticky-summary data-variant-title="{% unless product.has_only_default_variant %}{{ current_variant.title | escape }}{% endunless %}"></p>
+      </div>
+      <button class="akco-product-add" type="submit" form="{{ form_id }}" name="add" data-add {% unless can_purchase %}disabled{% endunless %}>{{ purchase_label }}</button>
+      <p class="akco-product-error" role="status" data-sticky-error></p>
+    </div>
+  </div>
+</akco-product>
+
+{% assign recommendation_intents = 'complementary,related' | split: ',' %}
+{% for intent in recommendation_intents %}
+  {%- liquid
+    assign limit = 6
+    if intent == 'complementary'
+      unless section.settings.show_complementary
+        continue
+      endunless
+      assign limit = 4
+    elsif section.settings.show_related == false
+      continue
+    endif
+  -%}
+  <akco-product-recommendations class="akco-product-recommendations akco-{{ intent }}"
+    data-url="{{ routes.product_recommendations_url }}?section_id={{ section.id }}&amp;product_id={{ product.id }}&amp;limit={{ limit }}&amp;intent={{ intent }}"
+    hidden></akco-product-recommendations>
+{% endfor %}
+{% endif %}
+
+{% javascript %}
+if (!customElements.get('akco-product')) {
+  customElements.define('akco-product', class extends HTMLElement {
+    connectedCallback() {
+      this.controller = new AbortController();
+      const { signal } = this.controller;
+      const form = this.querySelector('form');
+      const variantInput = form.elements.namedItem('id');
+      const quantity = form.elements.namedItem('quantity');
+      const price = this.querySelector('[data-product-price]');
+      const comparePrice = this.querySelector('[data-compare-price]');
+      const buyNow = form.querySelector('[data-buy-now]');
+      const addButton = form.querySelector('[data-add]');
+      const addButtons = this.querySelectorAll('[data-add]');
+      const sticky = this.querySelector('[data-sticky-purchase]');
+      const summary = sticky.querySelector('[data-sticky-summary]');
+      const thumbnail = sticky.querySelector('[data-sticky-thumbnail]');
+      const quantityButtons = form.querySelectorAll('[data-quantity-step]');
+      const errors = this.querySelectorAll('[data-cart-error], [data-sticky-error]');
+      const variantLinks = this.querySelectorAll('[data-variant-id]');
+      const showImage = this.setupGallery(signal);
+      const requiresPlan = this.hasAttribute('data-requires-plan');
+      let selectedTitle = summary.dataset.variantTitle;
+      let canPurchase = !addButton.disabled;
+      let adding = false;
+
+      const updateSticky = () => {
+        sticky.hidden = !canPurchase || addButton.getBoundingClientRect().bottom > 0;
+      };
+
+      const updateQuantity = () => {
+        const count = quantity.valueAsNumber;
+        const amount = quantity.validity.valid && count > 1 ? `${count} × ${price.textContent}` : price.textContent;
+        summary.textContent = selectedTitle ? `${selectedTitle} · ${amount}` : amount;
+        quantityButtons[0].disabled = count <= Number(quantity.min);
+        quantityButtons[1].disabled = Boolean(quantity.max) && count >= Number(quantity.max);
+      };
+
+      const updatePurchase = () => {
+        addButtons.forEach((button) => { button.disabled = !canPurchase || adding; });
+        if (buyNow) buyNow.inert = adding;
+        updateSticky();
+      };
+
+      this.addEventListener('click', (event) => {
+        const link = event.target.closest('[data-variant-id]');
+        if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (adding || link.getAttribute('aria-current') === 'true') return;
+
+        const variant = link.dataset;
+        variantLinks.forEach((item) => item.removeAttribute('aria-current'));
+        link.setAttribute('aria-current', 'true');
+        variantInput.value = variant.variantId;
+        selectedTitle = variant.variantTitle;
+        price.textContent = variant.price;
+        comparePrice.textContent = variant.variantComparePrice;
+        comparePrice.hidden = !variant.variantComparePrice;
+        quantity.min = variant.quantityMin;
+        quantity.step = variant.quantityStep;
+        if (variant.quantityMax) quantity.max = variant.quantityMax;
+        else quantity.removeAttribute('max');
+        if (!quantity.validity.valid) quantity.value = variant.quantityMin;
+
+        const image = showImage(variant.imageId);
+        if (thumbnail && image) thumbnail.src = image.dataset.thumbnail;
+        canPurchase = !requiresPlan && variant.available === 'true';
+        addButtons.forEach((button) => {
+          button.textContent = canPurchase ? 'Add to cart' : requiresPlan ? 'Unavailable' : 'Sold out';
+        });
+        if (buyNow) buyNow.hidden = !canPurchase;
+        errors.forEach((error) => { error.textContent = ''; });
+        updateQuantity();
+        updatePurchase();
+        variantInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+        const url = new URL(location.href);
+        url.searchParams.delete('option_values');
+        url.searchParams.set('variant', variant.variantId);
+        window.history.replaceState(window.history.state, '', url);
+      }, { signal });
+
+      quantityButtons.forEach((button) => {
+        button.hidden = false;
+        button.addEventListener('click', () => {
+          if (quantity.value === '') quantity.value = quantity.min;
+          else if (button.dataset.quantityStep === '1') quantity.stepUp();
+          else quantity.stepDown();
+          quantity.dispatchEvent(new Event('change', { bubbles: true }));
+        }, { signal });
+      });
+      quantity.addEventListener('input', updateQuantity, { signal });
+      quantity.addEventListener('change', updateQuantity, { signal });
+      window.addEventListener('scroll', updateSticky, { passive: true, signal });
+      window.addEventListener('resize', updateSticky, { signal });
+
+      form.addEventListener('submit', async (event) => {
+        const slider = document.querySelector('akco-cart-slider');
+        const opener = slider?.querySelector('[data-cart-slider-open]');
+        if (event.defaultPrevented || !opener || !customElements.get('akco-cart-slider') || !event.submitter?.matches('[data-add]')) return;
+        event.preventDefault();
+        if (!canPurchase || adding) return;
+
+        const body = new FormData(form);
+        adding = true;
+        updatePurchase();
+        errors.forEach((error) => { error.textContent = ''; });
+        try {
+          const response = await fetch(this.dataset.cartAddUrl, { method: 'POST', headers: { Accept: 'application/json' }, body, signal });
+          const result = await response.json();
+          if (!response.ok || result.status >= 400) {
+            throw new Error(typeof result.description === 'string' ? result.description : 'Could not add this item to your cart.');
+          }
+          if (opener.isConnected) opener.click();
+          else window.location.assign(this.dataset.cartUrl);
+        } catch (error) {
+          if (!signal.aborted) {
+            const errorOutput = event.submitter.closest('[data-sticky-purchase]') ? errors[1] : errors[0];
+            errorOutput.textContent = error.message || 'Could not add this item to your cart.';
+          }
+        } finally {
+          adding = false;
+          updatePurchase();
+        }
+      }, { signal });
+
+      updateQuantity();
+      updateSticky();
+    }
+
+    setupGallery(signal) {
+      const gallery = this.querySelector('[data-gallery]');
+      const images = [...gallery.querySelectorAll('[data-image-id]')];
+      const arrows = gallery.querySelectorAll('[data-gallery-step]');
+      const dots = [...gallery.querySelectorAll('[data-gallery-index]')];
+      let active = Math.max(0, images.findIndex((image) => !image.hidden));
+
+      const show = (index) => {
+        active = (index + images.length) % images.length;
+        images.forEach((image, imageIndex) => { image.hidden = imageIndex !== active; });
+        dots.forEach((dot, dotIndex) => dot.setAttribute('aria-pressed', String(dotIndex === active)));
+        return images[active];
+      };
+
+      if (images.length > 1) {
+        const frame = gallery.querySelector('.akco-product-media');
+        let touchStart;
+        arrows.forEach((arrow) => {
+          arrow.hidden = false;
+          arrow.addEventListener('click', () => show(active + Number(arrow.dataset.galleryStep)), { signal });
+        });
+        gallery.querySelector('[data-gallery-dots]').hidden = false;
+        dots.forEach((dot, index) => dot.addEventListener('click', () => show(index), { signal }));
+        gallery.addEventListener('keydown', (event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          show(active + (event.key === 'ArrowRight' ? 1 : -1));
+        }, { signal });
+        frame.addEventListener('pointerdown', (event) => {
+          if (event.pointerType === 'touch' && event.isPrimary && !event.target.closest('button')) {
+            touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          }
+        }, { signal });
+        frame.addEventListener('pointerup', (event) => {
+          if (touchStart?.id !== event.pointerId) return;
+          const x = event.clientX - touchStart.x;
+          const y = event.clientY - touchStart.y;
+          touchStart = null;
+          if (Math.abs(x) > Math.max(45, Math.abs(y))) show(active + (x < 0 ? 1 : -1));
+        }, { signal });
+        frame.addEventListener('pointercancel', () => { touchStart = null; }, { signal });
+      }
+
+      return (id) => {
+        const index = images.findIndex((image) => image.dataset.imageId === id);
+        if (index >= 0) return show(index);
+      };
+    }
+
+    disconnectedCallback() {
+      this.controller?.abort();
+    }
+  });
+}
+
+if (!customElements.get('akco-product-recommendations')) {
+  customElements.define('akco-product-recommendations', class extends HTMLElement {
+    async connectedCallback() {
+      if (!this.dataset.url || this.firstElementChild) return;
+      this.controller = new AbortController();
+      const { signal } = this.controller;
+      try {
+        const response = await fetch(this.dataset.url, { signal });
+        if (!response.ok) return;
+        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const section = html.querySelector('[data-recommendation-results]');
+        if (section && !signal.aborted) {
+          this.append(section);
+          this.hidden = false;
+        }
+      } catch {
+        // Recommendations are optional. Keep the empty section hidden.
+      }
+    }
+
+    disconnectedCallback() {
+      this.controller?.abort();
+    }
+  });
+}
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "AK&CO product",
+  "enabled_on": {
+    "templates": [
+      "product"
+    ]
+  },
+  "settings": [
+    {
+      "type": "url",
+      "id": "shop_link",
+      "label": "Back to shop link"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_buy_now",
+      "label": "Show accelerated checkout",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_benefits",
+      "label": "Show shopping benefits",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_complementary",
+      "label": "Show frequently bought together",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_related",
+      "label": "Show related products",
+      "default": true
+    },
+    {
+      "type": "richtext",
+      "id": "shipping_copy",
+      "label": "Shipping information",
+      "info": "Uses the store shipping policy when blank."
+    },
+    {
+      "type": "richtext",
+      "id": "returns_copy",
+      "label": "Returns and exchanges",
+      "info": "Uses the store refund policy when blank."
+    }
+  ],
+  "limit": 1,
+  "presets": [
+    {
+      "name": "AK&CO product"
+    }
+  ]
+}
+{% endschema %}

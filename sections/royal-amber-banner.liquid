@@ -1,0 +1,117 @@
+{%- liquid
+  assign featured_product = section.settings.product | default: all_products['royal-amber']
+  assign button_link = section.settings.button_link | default: featured_product.url
+  assign button_label = section.settings.button_label
+  if button_link == blank
+    assign button_link = routes.all_products_collection_url
+    if button_label == 'Shop Royal Amber'
+      assign button_label = 'Shop fragrances'
+    endif
+  endif
+-%}
+
+{% style %}
+  .akco-amber-banner {
+    box-sizing: border-box;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: center;
+    width: min(1200px, calc(100% - 36px));
+    min-height: clamp(280px, 34vw, 420px);
+    margin: 20px auto;
+    padding: clamp(24px, 5.18vw, 68px);
+    overflow: hidden;
+    border-radius: 12px;
+    background: #1e140e;
+    color: #fff;
+    font: 16px/1.55 Arial, sans-serif;
+    letter-spacing: normal;
+  }
+
+  .akco-amber-banner__image {
+    position: absolute;
+    z-index: -2;
+    inset: 0 0 0 auto;
+    width: 65%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 46%;
+  }
+
+  .akco-amber-banner::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(90deg, #1e140e 26%, rgb(30 20 14 / 85%) 43%, transparent 78%);
+  }
+
+  .akco-amber-banner__heading {
+    margin: 0;
+    color: inherit;
+    font: 400 clamp(44px, 6.25vw, 80px)/1.05 Georgia, serif;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .akco-amber-banner__subtitle { margin: 10px 0 0; color: #f2e3d5; }
+
+  .akco-amber-banner__link {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 22px;
+    padding: 8px 20px;
+    border: 1px solid #fff;
+    border-radius: 999px;
+    background: #fff;
+    color: #1e140e;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .akco-amber-banner__link:hover { background: #f2e3d5; border-color: #f2e3d5; }
+  .akco-amber-banner__link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  @media (max-width: 600px) {
+    .akco-amber-banner { align-items: end; min-height: 340px; }
+    .akco-amber-banner__image { width: 100%; }
+    .akco-amber-banner::before {
+      background: linear-gradient(0deg, #1e140e 5%, rgb(30 20 14 / 88%) 34%, transparent 85%);
+    }
+    .akco-amber-banner__link { margin-top: 16px; }
+  }
+{% endstyle %}
+
+<section class="akco-amber-banner" aria-labelledby="RoyalAmberBanner-{{ section.id }}">
+  {% if section.settings.image != blank %}
+    {{ section.settings.image | image_url: width: 1600 | image_tag: class: 'akco-amber-banner__image', widths: '400, 650, 900, 1200, 1600', sizes: '(max-width: 600px) 95vw, (max-width: 1236px) 65vw, 780px', alt: '' }}
+  {% endif %}
+  <div>
+    <h2 class="akco-amber-banner__heading" id="RoyalAmberBanner-{{ section.id }}">{{ section.settings.heading | default: 'Royal Amber' | escape }}</h2>
+    {% if section.settings.subtitle != blank %}
+      <p class="akco-amber-banner__subtitle">{{ section.settings.subtitle | escape }}</p>
+    {% endif %}
+    {% if button_label != blank %}
+      <a class="akco-amber-banner__link" href="{{ button_link | escape }}">{{ button_label | escape }}</a>
+    {% endif %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Royal Amber banner",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Royal Amber" },
+    { "type": "text", "id": "subtitle", "label": "Subtitle", "default": "Eau de Parfum" },
+    { "type": "image_picker", "id": "image", "label": "Banner image" },
+    { "type": "product", "id": "product", "label": "Featured product" },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Shop Royal Amber" },
+    { "type": "url", "id": "button_link", "label": "Button link", "info": "Overrides the featured product link." }
+  ],
+  "presets": [{ "name": "Royal Amber banner" }]
+}
+{% endschema %}
